@@ -1,0 +1,64 @@
+version: 2
+
+sources:
+  - name: raw
+    database: project
+    schema: raw
+    tables:
+      - name: marketing_ab
+        description: Raw Kaggle Marketing A/B Testing CSV loaded into BigQuery.
+
+models:
+  - name: stg_marketing_ab_events
+    description: Cleaned user-level marketing A/B experiment source table.
+    columns:
+      - name: user_id
+        description: User-level randomization unit.
+        tests:
+          - not_null
+          - unique
+      - name: test_group
+        description: Experiment assignment. `psa` is control and `ad` is treatment.
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['ad', 'psa']
+      - name: converted
+        description: Primary conversion outcome.
+        tests:
+          - not_null
+      - name: total_ads
+        description: Exposure count proxy.
+        tests:
+          - not_null
+
+  - name: mart_campaign_experiment_user
+    description: User-level campaign experiment mart with exposure buckets.
+    columns:
+      - name: user_id
+        tests:
+          - not_null
+          - unique
+      - name: test_group
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['ad', 'psa']
+      - name: exposure_bucket
+        tests:
+          - not_null
+
+  - name: mart_campaign_experiment_monitoring
+    description: Dashboard-ready metrics by overall group, day, hour, and exposure bucket.
+    columns:
+      - name: segment_type
+        tests:
+          - not_null
+      - name: segment_value
+        tests:
+          - not_null
+      - name: test_group
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['ad', 'psa']
